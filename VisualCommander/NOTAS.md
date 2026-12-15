@@ -3,7 +3,22 @@
 Documento vivo. Se resume periódicamente. El histórico completo está
 en los commits de Git; aquí solo se mantiene lo vigente.
 
-Última actualización: 2026-10-28
+Última actualización: 2026-12-15
+
+---
+
+## Descripción del proyecto
+
+Visual CMD Studio (nombre interno: Visual Commander) es un **editor** de
+comandos de Windows, no una consola. La ejecución es posterior al ciclo
+de composición. Construye comandos de forma gráfica arrastrando bloques,
+previsualiza el resultado en una consola simulada y ejecútalos con
+seguridad (con modo simulación para comandos destructivos).
+
+- **Licencia**: MIT. Titular del copyright: `Drthands` (2026-12-15).
+- **Publicación prevista**: drthands.com.
+- **Requisitos**: Windows 10+, .NET 10 SDK, Visual Studio 2022
+  (o VS Code con extensión C#).
 
 ---
 
@@ -35,7 +50,7 @@ Analogía: Excel es un editor de cálculos, no un intérprete.
 
 ## Estado actual
 
-### Completado — Editor visual
+### Editor visual
 
 - Catálogo JSON con ~55 comandos, agrupados por familia.
 - Multi-línea con contexto de directorio independiente.
@@ -65,40 +80,41 @@ Analogía: Excel es un editor de cálculos, no un intérprete.
 - Icono del programa (pavo real cyberpunk, `visualcmdstudio.ico`).
 - Indicador "🔇 Silencioso" en barra de estado.
 
-### Completado — Apariencia CMD
+### Apariencia CMD
 
 - Prompt dinámico coloreado (verde/amarillo/rojo).
 - Prompt acortado con tooltip.
 - Wrapping estilo CMD real.
 
-### Completado — Ejecución
+### Ejecución
 
 - Ejecución de línea individual y del plan completo (F5).
 - Estados por línea (○ ▶ ✓ ✗ ⊘) + toggle "Detener en error".
-- Buffer de salida (RangeObservableCollection).
+- Buffer de salida (`RangeObservableCollection`).
 - Escape/Detener durante la ejecución.
 - Elevación UAC puntual para comandos `requiereAdmin`.
 - Indicador 🛡 en bloque y en barra de estado.
 - Conteo final: OK / errores.
 
-### Completado — Seguridad
+### Seguridad
 
 - Detección de comandos peligrosos (`peligroso: true`).
 - Simuladores específicos: del, rd/rmdir, taskkill.
 - Diálogo de confirmación con directorio y afectados.
 - Opción "No volver a preguntar para esta línea en esta sesión".
 
-### Completado — Sesiones y exportación
+### Sesiones y exportación
 
 - Guardar/Cargar sesión `.vcmd` (JSON legible, campo `firma` nullable
   preparado para Tier 3).
 - Metadatos: creador, verificado (aún no firma criptográfica).
 - Exportar a `.bat`, `.cmd`, `.ps1` (completo), `.sh` (para revisión).
-- Importar .vcmd/.bat/.cmd/.ps1/.sh. Marcando las limitaciones por el momento de los formatos no compatibles. Se aceptan como solo texto.
+- Importar `.vcmd`/`.bat`/`.cmd`/`.ps1`/`.sh`. Limitaciones marcadas por
+  el momento de los formatos no compatibles; se aceptan como solo texto.
 - Diálogos con opciones y vista previa.
 - Atajos Ctrl+N/O/S/Shift+S.
 
-### Completado — Interfaz
+### Interfaz
 
 - Menú completo y funcional (Archivo, Editar, Ver, Herramientas, Ayuda).
 - Placeholders informativos para funciones no implementadas.
@@ -111,16 +127,15 @@ Analogía: Excel es un editor de cálculos, no un intérprete.
 - Árbol de archivos con unidades reales (carga perezosa).
 - Drag & drop desde catálogo, panel de modificadores y árbol.
 
-### Completado — Catálogo de tokens desde JSON
+### Catálogo de tokens desde JSON
 
-- `tokens.json` con constantes (9), variables (17), comodines (4) y
-  operadores (12). Metadatos: nombre, descripción, ejemplo, categoría.
-- `TokenInfo` y `CatalogoTokens` como modelos.
-- `CatalogoTokensService` carga desde JSON.
-- `MainViewModel.CatalogoTokens` disponible para la UI.
-- Panel derecho bindeado al catálogo.
-- Hover sobre cada elemento → descripción completa en panel derecho.
-- Doble clic → insertar al final; drag → insertar en posición.
+`tokens.json` con constantes (9), variables (17), comodines (4) y
+operadores (12). Metadatos: nombre, descripción, ejemplo, categoría.
+`TokenInfo` y `CatalogoTokens` como modelos. `CatalogoTokensService`
+carga desde JSON. `MainViewModel.CatalogoTokens` disponible para la UI.
+Panel derecho bindeado al catálogo. Hover → descripción completa en
+panel derecho. Doble clic → insertar al final; drag → insertar en
+posición.
 
 | Categoría | Cantidad | Archivo |
 |---|---|---|
@@ -131,7 +146,9 @@ Analogía: Excel es un editor de cálculos, no un intérprete.
 
 **Total**: 42 tokens editables desde JSON sin recompilar.
 
-### Completado — Lenguaje de gestos del editor
+Incluye `2>`, `2>>`, `2>&1`, `@` desde la última sesión.
+
+### Lenguaje de gestos del editor
 
 | Gesture | Resultado |
 |---------|-----------|
@@ -143,14 +160,17 @@ Analogía: Excel es un editor de cálculos, no un intérprete.
 | Doble clic en variable/constante/comodín (panel derecho) | Insertar al final |
 | Drag desde panel derecho | Insertar en posición |
 
-### Completado — Undo/Redo
+### Undo/Redo
 
 **Dos sistemas conviven**:
 
-- **Global** (`UndoRedoManager`): operaciones sobre líneas (crear,
-  mover, borrar, duplicar, pegar) y cambios de texto vía
-  `CambiarTextoLineaAction` (añadir/eliminar comandos, rutas, textos,
-  mover/sustituir tokens, marcar/desmarcar parámetros con checkbox).
+- **Global** (`UndoRedoManager` + `Services/UndoRedo/Actions/`):
+  operaciones sobre líneas (crear, mover, borrar, duplicar, pegar) y
+  cambios de texto vía `CambiarTextoLineaAction` (añadir/eliminar
+  comandos, rutas, textos, mover/sustituir tokens, marcar/desmarcar
+  parámetros con checkbox). Acciones: `AgregarLineaAction`,
+  `CambiarTextoLineaAction`, `DuplicarLineaAction`, `EliminarLineaAction`,
+  `MoverLineaAction`, `MoverTokenAction`, `PegarLineaAction`.
 - **Por línea** (`LineaComando`): edición de texto dentro de una línea
   (usado cuando el foco está en el TextBox de la línea).
 
@@ -160,78 +180,55 @@ Analogía: Excel es un editor de cálculos, no un intérprete.
 - `Ctrl+Y`: intenta global, luego línea.
 - Helper `EjecutarCambioTexto` envuelve cambios de texto en UndoRedo.
 
-**Limitación conocida (Opción C aceptada)**:
+**Limitación conocida (Opción C aceptada)**: el orden no es cronológico
+global. Escenario: mover → escribir → Ctrl+Z (deshace escribir) → Ctrl+Y
+(rehace mover, no escribir). El usuario debe pulsar Ctrl+Y dos veces.
 
-- El orden no es cronológico global. Escenario: mover → escribir →
-  Ctrl+Z (deshace escribir) → Ctrl+Y (rehace mover, no escribir).
-  El usuario debe pulsar Ctrl+Y dos veces.
-- **Fase 9.C completada (2026-10-28)**: parámetros con checkbox ya se
-  apilan en UndoRedo global. Punto único
-  `MainViewModel.CambiarSeleccionParametro(pv, seleccionado)`.
-  CheckBox de la UI pasa de `IsChecked TwoWay` a `OneWay` + Click
-  handler (`ModificadorCheck_Click`). El Drop de parámetros y
-  `EliminarToken` de parámetro marcado también pasan por ahí.
+**Fase 9.C completada (2026-10-28)**: parámetros con checkbox ya se
+apilan en UndoRedo global. Punto único
+`MainViewModel.CambiarSeleccionParametro(pv, seleccionado)`.
+CheckBox de la UI pasa de `IsChecked TwoWay` a `OneWay` + Click handler
+(`ModificadorCheck_Click`). El Drop de parámetros y `EliminarToken` de
+parámetro marcado también pasan por ahí.
 
-**Solución futura (Opción A, sesión dedicada)**:
+**Solución futura (Opción A, sesión dedicada)**: unificar en
+`UndoRedoManager` global; migrar undo por línea a `EditarTextoAction`;
+eliminar undo por línea. Duración estimada: 2-3 horas. Prioridad: alta.
 
-- Unificar en `UndoRedoManager` global.
-- Migrar undo por línea a `EditarTextoAction`.
-- Eliminar undo por línea.
-- Duración estimada: 2-3 horas.
-- Prioridad: alta.
+### Directorio de trabajo del plan
 
----
+- Campo `_directorioInicialPlan` en `MainViewModel`: punto de partida
+  del plan, persistido en `.vcmd`, independiente de la línea activa.
+- `RecalcularDirectoriosTrabajo()` recalcula en cadena desde ese campo.
+  Se llama tras eliminar, mover, duplicar, pegar, undo/redo, importar.
+- `CambiarDirectorioTrabajo` solo acepta cambios en `Lineas[0]`. Para el
+  resto, usar `cd`.
+- `LineaComando.EsPrimeraLinea` + binding en el botón "Cambiar...".
+- `CargarSesion` inicializa `_directorioInicialPlan` desde el archivo,
+  pero NO recalcula (respeta lo guardado).
+- `ImportarPlan` inicializa `_directorioInicialPlan` y recalcula.
+- El panel derecho muestra el directorio inicial del plan, no el de la
+  línea activa.
+- Importar `.bat` establece `_directorioInicialPlan` al directorio del
+  `.bat`.
 
-## Pendiente
+### Parser y operadores
 
-### Tier 1 postpuesto
+- Divide por espacios respetando comillas dobles.
+- Comilla sin cerrar → todo el resto es un único token.
+- Comillas se preservan en el token (CMD las necesita).
+- Espacios colapsados, extremos recortados.
+- NO reordena argumentos ni corrige sintaxis.
+- `ComandoParser` y `MostrarInfoOperador` leen del catálogo JSON.
+  `tokens.json` con `2>`, `2>>`, `2>&1`, `@`.
 
-- [X] Import desde `.bat`, `.ps1`, `.sh`.
-- [X] @ como TipoToken.Prefijo: parser, LineaComando, ImportadorBat
-- [X] Plantillas de comandos fase 1, incluido tar y control de flujo, iconos nuevos para organigrama
-- [ ] Plantillas de comandos (A3).
-- [ ] Comandos modulares (JSON por familias).
+### Reparto de responsabilidades (Vista)
 
-### Tier 2
-
-- [ ] Menú contextual completo (revisar cobertura en todos los paneles).
-- [ ] Análisis contextual del parser (REM, ECHO, comillas sin cerrar).
-- [ ] Edición visual de parámetros con valor (`/A:D`, `/O:N`, `/FS:NTFS`)
-      mediante ComboBox homogéneo con constantes.
-- [ ] Drag & drop de tokens dentro del constructor con feedback visual
-      (línea de inserción, cursor, tooltip "Ctrl para sustituir").
-- [ ] Avisos "¿Sabías que...?" en modo aprendiz.
-- [ ] Tutorial de primer arranque.
-- [ ] Ampliar `MostrarInfoTokenInfo` con Categoria y Ejemplo (ya
-      implementado parcialmente; revisar).
-- [ ] Mejora de "Insertar comando" desde el constructor (opciones A/D
-      discutidas: popup contextual o Command Palette estilo VS Code).
-
-### Tier 3
-
-- [ ] Firma criptográfica del `.vcmd` (RSA-SHA256, lista de confianza).
-- [ ] Inserciones inteligentes de dummies (por tipo, no solo por orden).
-- [ ] Edición de comodines con auto-corchetes.
-- [ ] Edición de constantes con ComboBox de valores.
-- [ ] Pestaña de Utilidades con ConPTY (diskpart, vi, etc.).
-- [ ] Sistema de plugins (JSON + carpeta `Plugins/`).
-- [ ] Simulación con estado (predice efectos entre líneas).
-- [ ] Módulo traductor de comandos para `.sh`.
-- [ ] Port a Linux.
-- [ ] Colaboración / compartir.
-
-### Refactorización pendiente
-
-- [ ] Dividir `comandos.json` (2000+ líneas) en archivos por familia.
-- [ ] Dividir `MainViewModel.cs` en partials por área funcional
-      (sugerencia: `Ejecucion`, `Lineas`, `Tokens`, `Sesiones`,
-      `Catalogo`, `UndoRedo`, `Exportacion`).
-- [ ] Dividir `MainWindow.xaml` en `UserControl`s por panel.
-- [ ] Dividir `MainWindow.xaml.cs` en partials por área.
-- [ ] Extraer estilos a `ResourceDictionary`.
-
-Razón de esperar: no dividir código que aún va a cambiar mucho.
-**Momento sugerido**: al cerrar Tier 2.
+- **Panel izquierdo**: modo, buscador, catálogo, modificadores, árbol.
+- **Panel derecho**: comando activo, detalle del modificador/token,
+  insertar tokens, ayuda contextual.
+- **Panel inferior**: comentarios, errores, salida, historial.
+- **Panel central**: constructor visual, línea CMD.
 
 ---
 
@@ -342,21 +339,95 @@ Razón de esperar: no dividir código que aún va a cambiar mucho.
   UTF-8 sin BOM.
 - **`.vcmd`**: JSON legible, texto por línea + directorio + metadatos.
 
-### Reparto de responsabilidades (Vista)
+### Criterios de UX para valores posibles
 
-- **Panel izquierdo**: modo, buscador, catálogo, modificadores, árbol.
-- **Panel derecho**: comando activo, detalle del modificador/token,
-  insertar tokens, ayuda contextual.
-- **Panel inferior**: comentarios, errores, salida, historial.
-- **Panel central**: constructor visual, línea CMD.
+Doctrina adoptada (2026-12-15), aplicable a `/A`, `/O`, `/FS:`, `/R:`,
+`/t:`, etc.:
 
-### Parser
+- **Sugerir cuando se pueda**: si el valor es enumerable, ofrecerlo en
+  ComboBox con descripción (como ya se hace con `/A` y `/O`).
+- **Campo libre con validación permisiva cuando no**: si el valor no es
+  listable o depende del contexto, permitir texto libre. El parser
+  clasifica, no corrige.
+- **Nunca bloquear** por no saber el valor. La validación es permisiva
+  (regla fundacional 8).
+- **Modo aprendiz guía, experto no estorba**: las sugerencias y
+  explicaciones son más visibles en aprendiz; en experto, mínimas.
+- **El problema no es listar, es guiar sin mentir**: no presentar como
+  exhaustiva una lista que no lo es. Si hay valores conocidos, marcarlos
+  como "sugerencias", no como "únicos valores válidos".
 
-- Divide por espacios respetando comillas dobles.
-- Comilla sin cerrar → todo el resto es un único token.
-- Comillas se preservan en el token (CMD las necesita).
-- Espacios colapsados, extremos recortados.
-- NO reordena argumentos ni corrige sintaxis.
+---
+
+## Pendiente
+
+### Tier 1 postpuesto
+
+- [X] Import desde `.bat`, `.ps1`, `.sh`.
+- [X] `@` como `TipoToken.Prefijo`: parser, `LineaComando`, `ImportadorBat`.
+- [X] Plantillas de comandos fase 1, incluido `tar` y control de flujo,
+  iconos nuevos para organigrama.
+- [ ] Plantillas de comandos (A3).
+- [ ] Comandos modulares (JSON por familias).
+- [ ] Decidir licencia y añadir `LICENSE` — **decidido 2026-12-15: MIT,
+  titular `Drthands`**. Falta crear el archivo.
+
+### Tier 2
+
+- [ ] Menú contextual completo (revisar cobertura en todos los paneles).
+- [ ] Análisis contextual del parser (REM, ECHO, comillas sin cerrar).
+- [ ] Edición visual de parámetros con valor (`/A:D`, `/O:N`, `/FS:NTFS`)
+  mediante ComboBox homogéneo con constantes. (Ver "Criterios de UX para
+  valores posibles".)
+- [ ] Drag & drop de tokens dentro del constructor con feedback visual
+  (línea de inserción, cursor, tooltip "Ctrl para sustituir").
+- [ ] Avisos "¿Sabías que...?" en modo aprendiz.
+- [ ] Tutorial de primer arranque.
+- [ ] Ampliar `MostrarInfoTokenInfo` con Categoria y Ejemplo (ya
+  implementado parcialmente; revisar).
+- [ ] Mejora de "Insertar comando" desde el constructor (opciones A/D
+  discutidas: popup contextual o Command Palette estilo VS Code).
+- [ ] Botón "Copiar salida" en panel inferior (detectado 2026-12-15).
+
+### Tier 3
+
+- [ ] Firma criptográfica del `.vcmd` (RSA-SHA256, lista de confianza).
+- [ ] Inserciones inteligentes de dummies (por tipo, no solo por orden).
+- [ ] Edición de comodines con auto-corchetes.
+- [ ] Edición de constantes con ComboBox de valores.
+- [ ] Pestaña de Utilidades con ConPTY (diskpart, vi, etc.).
+- [ ] Sistema de plugins (JSON + carpeta `Plugins/`).
+- [ ] Simulación con estado (predice efectos entre líneas).
+- [ ] Módulo traductor de comandos para `.sh`.
+- [ ] Port a Linux.
+- [ ] Colaboración / compartir.
+
+### Refactorización pendiente
+
+- [ ] Dividir `comandos.json` (2500+ líneas) en archivos por familia.
+- [ ] Dividir `MainViewModel.cs` (~100 KB) en partials por área funcional
+  (sugerencia: `Ejecucion`, `Lineas`, `Tokens`, `Sesiones`, `Catalogo`,
+  `UndoRedo`, `Exportacion`).
+- [ ] Dividir `MainWindow.xaml` (~106 KB) en `UserControl`s por panel.
+- [ ] Dividir `MainWindow.xaml.cs` (~111 KB) en partials por área.
+- [ ] Extraer estilos a `ResourceDictionary`.
+
+Razón de esperar: no dividir código que aún va a cambiar mucho.
+**Momento sugerido**: al cerrar Tier 2.
+
+### Deuda menor
+
+- [ ] `@` con espacio intermedio en exportación (cosmético, no bloqueante).
+- [ ] Refactor menor: unificar `CalcularDirectorioSiguiente` entre
+  `LineaComando` e `ImportadorBat`.
+- [ ] Ampliar `comandos.json`: `certutil`, `wevtutil`, `powercfg`,
+  `pnputil`, `netsh`. Afinar `sc`, `reg`, `net`, `schtasks`, `dism`,
+  `icacls`.
+- [ ] Comandos personalizados (`comandos_personalizados.json` + servicio
+  de carga).
+- [ ] Comprobaciones de rangos en parámetros con valor (`/R:n`, `/t:n`).
+- [ ] Campo `Shape` real (post-refactor de la vista en `UserControl`s).
+- [ ] Campo `color` opcional en `Comando` (descartado por ahora).
 
 ---
 
@@ -387,7 +458,8 @@ entre constructor y CMD.
 
 ### Módulo traductor de comandos (Tier 3/4)
 
--Renombrar comandos.json a comandoscmd.json, crear comandosps.json y comandossh.json.
+- Renombrar `comandos.json` a `comandoscmd.json`, crear
+  `comandosps.json` y `comandossh.json`.
 - `.bat` → `.sh` con traducción automática de comandos.
 - Evaluar viabilidad técnica y coste.
 - No todos los comandos tienen equivalente directo.
@@ -400,7 +472,8 @@ entre constructor y CMD.
 
 - Cada `.vcmd` declara su entorno (campo `entorno`).
 - El entorno es inmutable dentro de un plan.
-- La importación infiere el entorno del formato (.bat→CMD, .ps1→PS, .sh→Bash).
+- La importación infiere el entorno del formato (`.bat`→CMD, `.ps1`→PS,
+  `.sh`→Bash).
 - Sin traducción automática entre entornos.
 - Catálogos separados por entorno.
 - Apariencia diferenciada (color, icono).
@@ -413,7 +486,7 @@ entre constructor y CMD.
 - R.7: catálogo Bash.
 - R.8: parser PowerShell.
 - R.9: parser Bash.
-- R.10: import .ps1/.sh.
+- R.10: import `.ps1`/`.sh`.
 - R.11-R.12: ejecución.
 
 **Preparación en v1.0**:
@@ -429,7 +502,8 @@ propio).
 
 **Estado**: primera versión preparada, pendiente de:
 
-- Eliminar telemetría de Google (auto-hospedar fuentes, Tailwind, imágenes).
+- Eliminar telemetría de Google (auto-hospedar fuentes, Tailwind,
+  imágenes).
 - Actualizar datos ficticios por placeholders honestos.
 - Añadir `<link rel="icon">` para favicon.
 - Añadir meta tags SEO (`description`, `og:image`, `twitter:card`).
@@ -446,56 +520,76 @@ Como asistentes, no ayudamos a usuarios a realizar actividades
 maliciosas. Del mismo modo, diseñamos herramientas que empoderan
 al usuario sin exponerlo a riesgos innecesarios.
 
+---
 
+## Mapa del repositorio
+VisualCommander/
+├── App.xaml(.cs) Arranque
+├── MainWindow.xaml (~106 KB) Vista principal (sin dividir)
+├── MainWindow.xaml.cs (~111 KB) Code-behind principal (sin dividir)
+├── VisualCommander.csproj
+├── visualcmdstudio.ico
+├── LICENSE (MIT, Drthands) — a crear 2026-12-15
+├── NOTAS.md Este documento
+├── Collections/ RangeObservableCollection
+├── Converters/ HexToBrush, InverseBool, NullToBool
+├── Data/
+│ ├── comandos.json (~2500 líneas, ~55 comandos)
+│ └── tokens.json (42 tokens: 9 const, 17 var, 4 comodín, 12 op)
+├── Models/
+│ ├── Comando.cs
+│ ├── ComandoParser.cs
+│ ├── Configuracion.cs
+│ ├── ExportadorBat.cs / ExportadorPs1.cs / ExportadorSh.cs
+│ ├── LineaComando.cs
+│ ├── Parametro.cs / ParametroVista.cs
+│ ├── RegistroUso.cs
+│ ├── SesionVcmd.cs
+│ ├── SimuladorComando.cs
+│ └── Token.cs / TokenInfo.cs
+├── Services/
+│ ├── CatalogoTokensService.cs
+│ ├── ConfiguracionService.cs
+│ ├── ImportadorBat.cs
+│ ├── ImportadorTextoPlano.cs
+│ ├── SesionService.cs
+│ ├── UsoService.cs
+│ └── UndoRedo/
+│ ├── IUndoableAction.cs
+│ ├── UndoRedoManager.cs
+│ └── Actions/ (7 acciones: Agregar, CambiarTexto, Duplicar,
+│ Eliminar, Mover, MoverToken, Pegar)
+├── ViewModels/
+│ └── MainViewModel.cs (~100 KB)
+└── Diálogos (raíz, XAML + .cs)
+├── ConfirmarCierreDialog
+├── ConfirmarEjecucionDialog
+├── ConfirmarPlanDialog
+├── DialogoExportarBat / Ps1 / Sh
+├── DialogoImportacionLimitada
+└── DialogoOpciones
 
+---
 
+## Bitácora
 
-
-Nuevo ticket abierto: "Bug: prompts no reevaluados tras cambios estructurales del plan". Con el diagnóstico y la lista de puntos donde llamar a RecalcularDirectorioTrabajo().
-
-Nuevo pendiente: "Jueves de comandos" con la lista de temas (operadores 2>/@/2>&1, tar, control de flujo, comandos personalizados, refactor de operadores hardcodeados en ComandoParser).
-
-Refactor menor pendiente: unificar CalcularDirectorioSiguiente entre LineaComando e ImportadorBat.
-
-Nota cosmética: @ con espacio intermedio en exportación (no bloqueante).
-
-Nuevo pendiente: "Revisión de JSON: operadores, @, 2>, 2>&1, :: como alias de rem, refactor del bloque hardcodeado de operadores en ComandoParser, reordenación ergonómica del catálogo".
-
-Corregir el bug del CargarSesion en el histórico de notas (por si vuelve a aparecer).
-
-Nuevo ticket abierto: "Problema ergonomico: en fondos de token oscuros, el texto oscuro es difícil de leer, se aconseja establecer un control de luminancia para cambiar el texto automaticamente y priorizar tokens de color brillante".
-
-### Bug de prompts: resuelto (2026-11-12)
-
-- Nuevo campo `_directorioInicialPlan` en MainViewModel. Es el punto
-  de partida del plan.
-- `RecalcularDirectoriosTrabajo()` recalcula en cadena desde ese campo.
-  Se llama tras eliminar, mover, duplicar, pegar, undo/redo, importar.
-- `CambiarDirectorioTrabajo` solo acepta cambios en `Lineas[0]`.
-  Para el resto, usar `cd`.
-- `LineaComando.EsPrimeraLinea` + binding en el botón "Cambiar...".
-- CargarSesion inicializa `_directorioInicialPlan` desde el archivo,
-  pero NO recalcula (respeta lo guardado).
-- ImportarPlan inicializa `_directorioInicialPlan` y recalcula.
-
-Completado:
-
-Bug de prompts: resuelto. El directorio inicial del plan es una propiedad separada (_directorioInicialPlan), persistida en .vcmd, no depende de la línea activa.
-
-RecalcularDirectoriosTrabajo() se llama desde todos los puntos que modifican la estructura o el texto de una línea.
-
-CambiarDirectorioTrabajo() solo modifica _directorioInicialPlan.
-
-El panel derecho muestra el directorio inicial del plan, no el de la línea activa.
-
-Importar .bat establece _directorioInicialPlan al directorio del .bat.
-
-Pendiente (para la próxima):
-
-Refactor de operadores en ComandoParser.Clasificar.
-
-Comandos personalizados.
-
-Comprobaciones de rangos en parámetros con valor (/R:n, /t:n).
-
-Campo Shape real (post-refactor de la vista).
+- **2026-10-28**: Fase 9.C completada. Parámetros con checkbox apilados
+  en UndoRedo global. Punto único `CambiarSeleccionParametro`. CheckBox
+  pasa a `OneWay` + Click handler. Documentación de la limitación
+  conocida (Opción C).
+- **2026-11-12**: Bug de prompts resuelto. Campo `_directorioInicialPlan`
+  en `MainViewModel`; `RecalcularDirectoriosTrabajo()` en cadena desde
+  ese campo; `CambiarDirectorioTrabajo` solo en `Lineas[0]`;
+  `LineaComando.EsPrimeraLinea`; `CargarSesion` no recalcula; importar
+  `.bat` fija el directorio inicial. Panel derecho muestra el directorio
+  inicial del plan.
+- **2026-11-13**: Refactor de operadores: `ComandoParser` y
+  `MostrarInfoOperador` leen del catálogo JSON. `tokens.json` con `2>`,
+  `2>>`, `2>&1`, `@`. Última sesión de código antes de la pausa.
+- **2026-12-15**: Sesión de puesta al día tras pausa. Sin cambios de
+  código. Condensación de `NOTAS.md`. Decisión de licencia (MIT,
+  `Drthands`). Eliminación de `readme.md` (obsoleto; descripción pasa a
+  este documento). `NewFolder` eliminado (residual). Añadida sección
+  "Criterios de UX para valores posibles". Detectada ausencia de "copiar
+  salida" en panel inferior (anotado en Tier 2). Añadido mapa del
+  repositorio y esta bitácora.
