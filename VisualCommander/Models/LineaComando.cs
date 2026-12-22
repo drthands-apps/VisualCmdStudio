@@ -388,22 +388,29 @@ namespace VisualCommander.Models
         /// si esta contiene un `cd` o `pushd` con ruta válida.
         /// </summary>
         public string? CalcularDirectorioSiguiente()
+            => CalcularDirectorioSiguiente(Tokens);
+
+        /// <summary>
+        /// Versión estática sobre una secuencia de tokens.
+        /// Única implementación de la lógica; la usa también el importador.
+        /// </summary>
+        public static string? CalcularDirectorioSiguiente(IEnumerable<Token> tokens)
         {
-            if (Tokens.Count == 0) return null;
+            var lista = tokens.ToList();
+            if (lista.Count == 0) return null;
 
             int i = 0;
-            // Saltar prefijos (@).
-            while (i < Tokens.Count && Tokens[i].Tipo == TipoToken.Prefijo)
+            while (i < lista.Count && lista[i].Tipo == TipoToken.Prefijo)
                 i++;
 
-            if (i >= Tokens.Count) return null;
+            if (i >= lista.Count) return null;
 
-            var primero = Tokens[i].Texto.ToLowerInvariant();
+            var primero = lista[i].Texto.ToLowerInvariant();
             if (primero != "cd" && primero != "pushd") return null;
 
-            for (i++; i < Tokens.Count; i++)
+            for (i++; i < lista.Count; i++)
             {
-                var t = Tokens[i];
+                var t = lista[i];
                 if (t.Tipo != TipoToken.Ruta) continue;
                 if (t.Origen is string ruta && Directory.Exists(ruta))
                     return ruta;

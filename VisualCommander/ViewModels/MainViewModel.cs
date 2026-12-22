@@ -779,116 +779,60 @@ namespace VisualCommander.ViewModels
 
         private void CargarComandos()
         {
-            var ruta = Path.Combine(System.AppContext.BaseDirectory, "Data", "comandos.json");
-            if (!File.Exists(ruta))
-                ruta = Path.Combine(System.AppContext.BaseDirectory, "comandos.json");
-            if (!File.Exists(ruta))
+            var resultado = CatalogoComandosService.Cargar();
+
+            Comandos.Clear();
+            foreach (var c in resultado.Comandos.OrderBy(c => c.Familia).ThenBy(c => c.Nombre))
             {
-                SetStatus($"No se encontró comandos.json en {ruta}");
-                return;
+                if (_registroUso.Comandos.TryGetValue(c.Nombre, out var usos))
+                    c.Usos = usos;
+                Comandos.Add(c);
             }
 
-            System.Collections.Generic.List<Comando>? lista = null;
+            if (resultado.Errores.Count > 0 || resultado.Advertencias.Count > 0)
+                MostrarInformeCarga(resultado);
 
-            // ---- NIVEL 1: deserialización ----
-            try
+            var estado = $"Catálogo: {resultado.Comandos.Count} comando(s)";
+            if (resultado.Advertencias.Count > 0)
+                estado += $" · {resultado.Advertencias.Count} aviso(s)";
+            if (resultado.Errores.Count > 0)
+                estado += $" · {resultado.Errores.Count} error(es)";
+            SetStatus(estado);
+        }
+
+        private void MostrarInformeCarga(ResultadoCargaComandos resultado)
+        {
+            var sb = new System.Text.StringBuilder();
+
+            if (resultado.Errores.Count > 0)
             {
-                var json = File.ReadAllText(ruta);
-                var opciones = new JsonSerializerOptions
+                sb.AppendLine("ERRORES (comandos ignorados):");
+                foreach (var e in resultado.Errores)
                 {
-                    PropertyNameCaseInsensitive = true,
-                    ReadCommentHandling = JsonCommentHandling.Skip,
-                    AllowTrailingCommas = true
-                };
-
-                lista = JsonSerializer.Deserialize<System.Collections.Generic.List<Comando>>(json, opciones);
-            }
-            catch (JsonException jex)
-            {
-                System.Windows.MessageBox.Show(
-                    $"Error de sintaxis en comandos.json:\n\n" +
-                    $"{jex.Message}\n\n" +
-                    $"Línea: {jex.LineNumber}, posición: {jex.BytePositionInLine}",
-                    "Error de JSON",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Error);
-                SetStatus("Error de sintaxis en comandos.json");
-                return;
-            }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show(
-                    $"Error inesperado al leer comandos.json:\n\n{ex.GetType().Name}: {ex.Message}",
-                    "Error de lectura",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Error);
-                SetStatus("Error al leer comandos.json");
-                return;
-            }
-
-            // ---- NIVEL 2: lista nula o vacía ----
-            if (lista == null)
-            {
-                System.Windows.MessageBox.Show(
-                    "JsonSerializer devolvió null al deserializar comandos.json.\n" +
-                    "Esto suele indicar que el JSON raíz no es un array o está mal formado.",
-                    "Catálogo vacío",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Warning);
-                SetStatus("El catálogo de comandos está vacío");
-                return;
-            }
-
-            if (lista.Count == 0)
-            {
-                SetStatus("comandos.json no contiene comandos");
-                return;
-            }
-
-            // ---- NIVEL 3: iteración (aquí ponemos el debug) ----
-            int añadidos = 0;
-            int fallidos = 0;
-            var errores = new System.Text.StringBuilder();
-
-            foreach (var c in lista.OrderBy(c => c.Familia).ThenBy(c => c.Nombre))
-            {
-                try
-                {
-                    // Validación mínima defensiva
-                    if (string.IsNullOrWhiteSpace(c.Nombre))
-                    {
-                        errores.AppendLine($"• Comando sin nombre (familia: '{c.Familia}')");
-                        fallidos++;
-                        continue;
-                    }
-
-                    if (_registroUso.Comandos.TryGetValue(c.Nombre, out var usos))
-                        c.Usos = usos;
-
-                    Comandos.Add(c);
-                    añadidos++;
+                    var ubica = string.IsNullOrEmpty(e.ComandoId) ? "" : $" [{e.ComandoId}]";
+                    var pos = e.Linea.HasValue ? $" (línea {e.Linea}, pos {e.Posicion})" : "";
+                    sb.AppendLine($"• {Path.GetFileName(e.Archivo)}{ubica}{pos}: {e.Mensaje}");
                 }
-                catch (Exception ex)
+                sb.AppendLine();
+            }
+
+            if (resultado.Advertencias.Count > 0)
+            {
+                sb.AppendLine("ADVERTENCIAS (comandos cargados, revisa):");
+                foreach (var a in resultado.Advertencias)
                 {
-                    errores.AppendLine($"• '{c.Nombre}': {ex.GetType().Name}: {ex.Message}");
-                    fallidos++;
+                    var ubica = string.IsNullOrEmpty(a.ComandoId) ? "" : $" [{a.ComandoId}]";
+                    sb.AppendLine($"• {Path.GetFileName(a.Archivo)}{ubica}: {a.Mensaje}");
                 }
             }
 
-            // ---- NIVEL 4: reporte de errores ----
-            if (fallidos > 0)
-            {
-                System.Windows.MessageBox.Show(
-                    $"Cargados {añadidos} comando(s). Fallaron {fallidos}:\n\n{errores}",
-                    "Errores al cargar comandos",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Warning);
-                SetStatus($"Catálogo: {añadidos} OK, {fallidos} con error");
-            }
-            else
-            {
-                SetStatus($"Catálogo cargado: {añadidos} comando(s)");
-            }
+            System.Windows.MessageBox.Show(
+                sb.ToString(),
+                "Informe de carga de comandos",
+                System.Windows.MessageBoxButton.OK,
+                resultado.Errores.Count > 0
+                    ? System.Windows.MessageBoxImage.Warning
+                    : System.Windows.MessageBoxImage.Information);
         }
 
         /// <summary>

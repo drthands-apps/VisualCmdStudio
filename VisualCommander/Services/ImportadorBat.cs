@@ -38,7 +38,7 @@ namespace VisualCommander.Services
                 var tokens = ComandoParser.Parsear(linea, catalogo, directorioActual);
 
                 // ¿Cambia el directorio para las siguientes líneas?
-                var nuevoDir = CalcularDirectorioSiguiente(tokens);
+                var nuevoDir = LineaComando.CalcularDirectorioSiguiente(tokens);
 
                 resultado.Add(new LineaSesion
                 {
@@ -108,34 +108,6 @@ namespace VisualCommander.Services
             return resultado;
         }
 
-        /// <summary>
-        /// Reutiliza la lógica de LineaComando: si la línea empieza por
-        /// cd o pushd y tiene una Ruta existente, devuelve esa ruta.
-        /// </summary>
-        private static string? CalcularDirectorioSiguiente(IEnumerable<Token> tokens)
-        {
-            var lista = tokens.ToList();
-            if (lista.Count == 0) return null;
-
-            int i = 0;
-            // Saltar prefijos (@).
-            while (i < lista.Count && lista[i].Tipo == TipoToken.Prefijo)
-                i++;
-
-            if (i >= lista.Count) return null;
-
-            var primero = lista[i].Texto.ToLowerInvariant();
-            if (primero != "cd" && primero != "pushd") return null;
-
-            for (i++; i < lista.Count; i++)
-            {
-                var t = lista[i];
-                if (t.Tipo != TipoToken.Ruta) continue;
-                if (t.Origen is string ruta && Directory.Exists(ruta))
-                    return ruta;
-            }
-
-            return null;
-        }
+        
     }
 }

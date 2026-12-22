@@ -2225,7 +2225,13 @@
         "nombre": "--format",
         "descripcion": "Formato del archivo: ustar, pax, cpio, shar (solo -c)",
         "tipo": "Lista",
-        "valoresPosibles": [ "ustar", "pax", "cpio", "shar" ]
+        "valoresPosibles": [ "ustar", "pax", "cpio", "shar" ],
+        "descripcionValores": {
+          "ustar": "Formato POSIX.1-1988 (clásico, compatible)",
+          "pax": "Formato POSIX.1-2001 (extendido, admite metadatos largos)",
+          "cpio": "Formato cpio antiguo (poco común)",
+          "shar": "Script de shell autoextraíble (poco común)"
+        }
       },
       {
         "nombre": "--exclude",

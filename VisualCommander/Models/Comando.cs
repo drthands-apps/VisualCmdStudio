@@ -103,5 +103,30 @@ namespace VisualCommander.Models
         /// Al ejecutarlo, se solicitará elevación de UAC solo para ese comando.
         /// </summary>
         public bool RequiereAdmin { get; set; }
+        // ================== NUEVO: comandos personalizados ==================
+
+        /// <summary>
+        /// Origen del comando: "fabrica", "personalizado" (futuro: "plugin").
+        /// Lo rellena el servicio de carga; no se declara en el JSON.
+        /// </summary>
+        public string Origen { get; set; } = "fabrica";
+
+        /// <summary>
+        /// Creador del comando, si se conoce (campo opcional del JSON).
+        /// </summary>
+        public string? Creador { get; set; }
+
+        /// <summary>
+        /// Versión del comando, si se conoce (campo opcional del JSON).
+        /// </summary>
+        public string? Version { get; set; }
+
+        /// <summary>
+        /// Id del comando oficial que este comando sustituye, si aplica.
+        /// Lo rellena el servicio al detectar colisión; no se declara en el JSON.
+        /// </summary>
+        public string? SustituyeA { get; set; }
+
+        // ================== FIN NUEVO ==================
     }
 }

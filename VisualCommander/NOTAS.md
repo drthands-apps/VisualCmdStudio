@@ -418,8 +418,6 @@ Razón de esperar: no dividir código que aún va a cambiar mucho.
 ### Deuda menor
 
 - [ ] `@` con espacio intermedio en exportación (cosmético, no bloqueante).
-- [ ] Refactor menor: unificar `CalcularDirectorioSiguiente` entre
-  `LineaComando` e `ImportadorBat`.
 - [ ] Ampliar `comandos.json`: `certutil`, `wevtutil`, `powercfg`,
   `pnputil`, `netsh`. Afinar `sc`, `reg`, `net`, `schtasks`, `dism`,
   `icacls`.
@@ -428,6 +426,18 @@ Razón de esperar: no dividir código que aún va a cambiar mucho.
 - [ ] Comprobaciones de rangos en parámetros con valor (`/R:n`, `/t:n`).
 - [ ] Campo `Shape` real (post-refactor de la vista en `UserControl`s).
 - [ ] Campo `color` opcional en `Comando` (descartado por ahora).
+
+- [ ] Detección de campos desconocidos en JSON con `JsonExtensionData`.
+- [ ] Auditoría de parámetros `Lista` sin `descripcionValores` en
+      `comandos.json` (el informe de carga los señala).
+- [ ] Marca visual de sustitución (máscara de teatro o gama de colores
+      distinta; decidir cuál o ambas).
+- [ ] Aviso pre-ejecución ampliado: sección de sustitución en
+      `ConfirmarEjecucionDialog`, nunca silenciable, explicando qué hace
+      el comando personalizado.
+- [ ] Diálogo de informe de carga en vez de `MessageBox`.
+- [ ] "Recargar comandos personalizados" en menú (punto de entrada UI
+      mínimo).
 
 ---
 
@@ -593,3 +603,52 @@ VisualCommander/
   "Criterios de UX para valores posibles". Detectada ausencia de "copiar
   salida" en panel inferior (anotado en Tier 2). Añadido mapa del
   repositorio y esta bitácora.
+
+  - **2026-12-19**: Mitad 1 de comandos personalizados implementada.
+  `CatalogoComandosService`, ampliación de `Comando`, simplificación de
+  `CargarComandos()`. Validado: carga normal con advertencias, sustitución
+  de oficial, `id` vacío (error no bloqueante de app). `--format` de `tar`
+  completado con `descripcionValores`. Pendiente: JSON malformado (test),
+  decisión sobre dos personalizados con mismo `id`, marca visual, aviso
+  pre-ejecución ampliado, "Recargar" en menú.
+- **2026-12-22**: Refactor menor. `CalcularDirectorioSiguiente` unificado
+  en `LineaComando` como método estático sobre `IEnumerable<Token>`; el
+  overload sin parámetros delega en `this.Tokens`. `ImportadorBat` usa
+  la versión estática (una sola llamada). Comportamiento idéntico.
+  `pushd` sigue reconocido por el método pero ausente del catálogo
+  (coherente; no se añade hoy).
+
+  ### Comandos personalizados — carga y validación
+
+- `CatalogoComandosService` (estático): carga fábrica (`Data/comandos.json`)
+  y personalizados (`%APPDATA%\VisualCmdStudio\comandos_personalizados.json`),
+  fusiona por `Id` case-insensitive, personalizado gana.
+- `ResultadoCargaComandos` con `Comandos`, `Advertencias`, `Errores`.
+- `Comando` ampliado con `Origen` ("fabrica"/"personalizado"), `Creador`,
+  `Version`, `SustituyeA` (rellenado por el servicio al detectar colisión).
+- Validación permisiva pero no mínima: errores bloquean solo el comando
+  afectado (se ignora y se informa); advertencias no bloquean.
+- Advertencias detectadas: valores posibles sin descripción, `IncompatibleCon`
+  que apunta a parámetro inexistente, comando sin ejemplos, sustitución de
+  oficial (siempre visible).
+- `MainViewModel.CargarComandos()` simplificado: consume el resultado,
+  fusiona `Usos`, muestra informe (MessageBox hoy) y estado.
+- Colisión entre dos personalizados con mismo `id`: último gana
+  (comportamiento actual; confirmar si se cambia).
+
+  ### Comandos personalizados
+
+- Ruta: `%APPDATA%\VisualCmdStudio\comandos_personalizados.json` (fija
+  por ahora; configurable en futuro próximo, sin cerrar la puerta).
+- Colisión por `Id` case-insensitive: personalizado gana. Se registra
+  `SustituyeA` y se emite advertencia siempre visible.
+- `Origen` lo fija el servicio, no el JSON. El usuario no puede declarar
+  `"origen": "fabrica"`.
+- Dos personalizados con mismo `id`: último gana (a confirmar).
+- Validación permisiva pero no mínima: errores bloquean el comando; las
+  advertencias no. Informar siempre.
+- Avisos de comandos personalizados: siempre obligatorios, no
+  silenciables, ni en modo silencioso. Explicar qué hace el comando.
+- Servicio único de carga para fábrica y personalizados; si evoluciona,
+  evoluciona para ambos. PS/Bash podrán tener servicios propios en el
+  futuro (reglas distintas), pero compartirán patrón.
